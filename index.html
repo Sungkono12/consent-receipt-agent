@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consent Receipt Agent</title>
+<style>body{font-family:system-ui;margin:2rem auto;max-width:760px;padding:0 1rem;line-height:1.5}
+button{padding:.6rem 1rem;margin:.25rem}pre{background:#111;color:#eee;padding:1rem;border-radius:12px;overflow:auto}</style></head>
+<body><h1>Consent Receipt Agent</h1>
+<p>No consent receipt, no private-data action. Every decision is hash-chained.</p>
+<button id="issue">Issue consent (read:balance)</button>
+<button id="read">Agent: read balance</button>
+<button id="send">Agent: send funds</button>
+<button id="revoke">Revoke consent</button>
+<pre id="out">Issue a receipt to start.</pre>
+<script type="module">
+import { ConsentAgent } from "./agent.js";
+const agent = new ConsentAgent(); let receipt = null;
+const show = async (msg) => document.getElementById("out").textContent =
+  msg + "\n\nAudit log valid: " + await agent.verifyLog() + "\n" +
+  agent.log.map(e => `${e.kind} ${e.detail} [${e.hash.slice(0,12)}...]`).join("\n");
+document.getElementById("issue").onclick = async () => {
+  receipt = await agent.issue({ owner: "demo-user", scope: "read:balance", ttlSeconds: 3600 });
+  show("Receipt issued: " + receipt.commitment.slice(0, 16) + "...");
+};
+document.getElementById("read").onclick = async () =>
+  show(JSON.stringify(await agent.act(receipt?.commitment ?? "none", "read:balance")));
+document.getElementById("send").onclick = async () =>
+  show(JSON.stringify(await agent.act(receipt?.commitment ?? "none", "send:funds")));
+document.getElementById("revoke").onclick = async () => {
+  if (receipt) agent.revoke(receipt.commitment); show("Consent revoked.");
+};
+</script></body></html>
